@@ -3,7 +3,7 @@ from taskiq import TaskiqDepends, Context
 from taskiq_nats import NATSKeyValueScheduleSource
 from src.services.notification.broker import nats_broker as broker
 from src.schemas import BaseNotificationSchema
-
+from src.enums import NotificationType
 from datetime import datetime, timedelta, timezone
 
 
@@ -11,6 +11,14 @@ from datetime import datetime, timedelta, timezone
 # async def create_notification(chat_id: int, something: str, bot: Bot = TaskiqDepends()) -> None:
 #     print(f"Creating notification for chat_id={chat_id} ")
 #     await bot.send_message(chat_id, f"Notification: {something}")
+
+async def build_notification(notification: BaseNotificationSchema):
+    now = datetime.now(tz=timezone.utc)
+    match notification.kind:
+        case NotificationType.DAILY:
+            next_send = now + timedelta(days=1)
+        case NotificationType.MONTHLY:
+            next_send = now +
 
 
 @broker.task(task_name="create_notification")
