@@ -1,15 +1,17 @@
 import taskiq_aiogram
 from taskiq_nats import PullBasedJetStreamBroker
 from taskiq_redis import RedisAsyncResultBackend
+from src.config.config import get_config
 
-
+config = get_config()
 
 nats_broker = PullBasedJetStreamBroker(
-    servers=["nats://127.0.0.1:4222"],
+    servers=config.nats.servers,
     queue="notification_queue",
 ).with_result_backend(
     RedisAsyncResultBackend(
-        redis_url="redis://127.0.0.1:6379"))
+        redis_url=f"redis://{config.redis.host}:{config.redis.port}",)
+)
 
 
 taskiq_aiogram.init(

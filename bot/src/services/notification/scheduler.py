@@ -2,10 +2,14 @@ from taskiq import TaskiqScheduler
 from taskiq_nats import NATSKeyValueScheduleSource
 
 from src.services.notification.broker import nats_broker
+from src.config.config import get_config
+
+
+config = get_config()
 
 
 nats_kv_source = NATSKeyValueScheduleSource(
-    servers=["nats://127.0.0.1:4222"],
+    servers=config.nats.servers,
     bucket_name="notification_scheduler",
 )
 

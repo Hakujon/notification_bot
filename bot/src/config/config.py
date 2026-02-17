@@ -28,11 +28,6 @@ class RedisConfig(BaseModel):
 
 class NatsConfig(BaseModel):
     servers: str | list[str] = Field(..., description="NATS server URL(s)")
-    delayed_consumer_subject: str = Field(..., description="NATS subject for delayed consumer")
-    delayed_consumer_stream: str = Field(..., description="NATS stream for delayed messages")
-    delayed_consumer_durable_name: str = Field(
-        ..., description="Durable consumer name for the delayed processing"
-    )
 
 
 class AppConfig(BaseModel):
@@ -46,7 +41,7 @@ _settings = Dynaconf(
     envvar_prefix=False,
     environments=True,
     env_switcher="ENV_FOR_DYNACONF",
-    settings_files=["settings.yaml", ".secrets.yaml"],
+    settings_files=["settings.toml", ".secrets.toml"],
     load_dotenv=True,
 )
 
@@ -65,19 +60,14 @@ def get_config() -> AppConfig:
     redis = RedisConfig(
         host=_settings.redis.host,
         port=_settings.redis.port,
-        database=_settings.redis.database,
-        username=_settings.redis_username,
-        password=_settings.redis_password,
     )
 
     nats = NatsConfig(
         servers=_settings.nats.servers,
-        delayed_consumer_subject=_settings.nats.delayed_consumer_subject,
-        delayed_consumer_stream=_settings.nats.delayed_consumer_stream,
-        delayed_consumer_durable_name=_settings.nats.delayed_consumer_durable_name,
     )
 
     return AppConfig(
+        logs=logs,
         bot=bot,
         redis=redis,
         nats=nats
