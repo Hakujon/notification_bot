@@ -41,18 +41,20 @@ async def create_notification(
 
     except Exception as e:
         print(f"Error sending notification to chat_id={chat_id}: {e}")
-        return
+
     notification_service = NotificationService()
     nats_kv_source: NATSKeyValueScheduleSource = context.broker.state.nats_kv_source
     notification_after_send = build_notification(notification=notification)
 
-    await notification_service.put_notification_to_kv(
-        notification=notification_after_send,
-        notification_id=notification.id,
-    )
-    await create_notification.schedule_by_time(
+    schedule = await create_notification.schedule_by_time(
         source=nats_kv_source,
         time=notification_after_send.next_send,
         chat_id=chat_id,
         notification=notification_after_send,
+    )
+    notification_after_send.schedule_id = schedule.schedule_id
+
+    await notification_service.put_notification_to_kv(
+        notification=notification_after_send,
+        notification_id=notification.id,
     )

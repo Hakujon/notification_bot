@@ -9,6 +9,7 @@
 
     [development.bot]
         PARSE_MODE = "HTML"
+        ADMIN_IDS = 1389336406
 
     [development.redis]
         HOST = 'localhost'

@@ -1,5 +1,7 @@
-from aiogram import Router
-from aiogram.types import Message
+from aiogram import Router, F
+from typing import Any
+
+from aiogram.types import Message, CallbackQuery
 from aiogram.filters import Command
 from datetime import datetime, timedelta, timezone
 import calendar
@@ -8,11 +10,16 @@ from src.schemas import BaseNotificationSchema
 from src.enums import NotificationType
 from src.services.notification.tasks import create_notification
 from src.services.notification.scheduler import notification_scheduler
-from src.services.notification.broker import nats_broker
 from src.utils.utils import NotificationService
 from src.keyboards.inline_keyboards import create_tasks_keyboard
+from src.config.config import get_config
+from src.filters.notification_filter import NotificationParserFilter
+
+config = get_config()
+ADMIN_IDS = config.bot.admin_ids
 
 router = Router()
+router.message.filter(F.from_user.id.in_(ADMIN_IDS))
 
 
 class IDGenerator:
@@ -59,42 +66,45 @@ def get_next_monthly(target_day: int) -> datetime:
     return next_monthly
 
 
-@router.message(Command(commands=["task"]))
+@router.message(Command(commands=["task"]), NotificationParserFilter())
 async def handle_task_command(
-    message: Message) -> None:
-    if message.text is None:
-        await message.answer(
-            """
-            Usage: /task <kind> <send> <message>
-            Example: /task daily 86400 Don't forget to check your tasks!
-            Example: /task weekly [1,7] reminder to review
-            """
-        )
-    else:
-        message_parts = message.text.split()
-        match (message_parts[1]):
-            case "daily":
-                kind = NotificationType.DAILY
-                next_send = get_next_daily()
-                text = " ".join(message_parts[2:])
+    message: Message,
+    kind: NotificationType,
+    next_send: Any,
+    text: str) -> None:
+    # if message.text is None:
+    #     await message.answer(
+    #         """
+    #         Usage: /task <kind> <send> <message>
+    #         Example: /task daily 86400 Don't forget to check your tasks!
+    #         Example: /task weekly [1,7] reminder to review
+    #         """
+    #     )
+    # else:
+    #     message_parts = message.text.split()
+    #     match (message_parts[1]):
+    #         case "daily":
+    #             kind = NotificationType.DAILY
+    #             next_send = get_next_daily()
+    #             text = " ".join(message_parts[2:])
 
-            case "weekly":
-                kind = NotificationType.WEEKLY
-                weekday = int(message_parts[2])
-                next_send = get_next_weekday(weekday)
-                text = " ".join(message_parts[3:])
-            case "monthly":
-                kind = NotificationType.MONTHLY
-                day = int(message_parts[2])
-                next_send = get_next_monthly(day)
-                text = " ".join(message_parts[3:])
-            case "once":
-                kind = NotificationType.ONCE
-                text = " ".join(message_parts[2:])
-                next_send=get_next_daily()
-            case _:
-                await message.answer("Invalid kind. Use daily, weekly, monthly, or once.")
-                return
+    #         case "weekly":
+    #             kind = NotificationType.WEEKLY
+    #             weekday = int(message_parts[2])
+    #             next_send = get_next_weekday(weekday)
+    #             text = " ".join(message_parts[3:])
+    #         case "monthly":
+    #             kind = NotificationType.MONTHLY
+    #             day = int(message_parts[2])
+    #             next_send = get_next_monthly(day)
+    #             text = " ".join(message_parts[3:])
+    #         case "once":
+    #             kind = NotificationType.ONCE
+    #             text = " ".join(message_parts[2:])
+    #             next_send=get_next_daily()
+    #         case _:
+    #             await message.answer("Invalid kind. Use daily, weekly, monthly, or once.")
+    #             return
 
         notification = BaseNotificationSchema(
             id=IDGenerator.get_id(),
@@ -106,14 +116,14 @@ async def handle_task_command(
         )
 
         if notification.next_send:
-            schedule = await create_notification.kicker().with_labels(
-                schedule_id=str(notification.id)
+            schedule = await create_notification.kicker(
             ).schedule_by_time(
                 source=notification_scheduler.sources[0],
                 time=notification.next_send,
                 chat_id=notification.chat_id,
                 notification=notification
             )
+            notification.schedule_id = schedule.schedule_id
 
             await notification_service.put_notification_to_kv(
                 notification=notification,
@@ -125,14 +135,24 @@ async def handle_task_command(
 async def get_my_notifications(message: Message) -> None:
     notifications = await notification_service.get_notifications_of_user(chat_id=message.chat.id)
     if notifications:
-        # text = "Your notifications:\n"
-        # for notification in notifications:
-        #     text += f"- {notification.text} (next send: {notification.next_send})\n"
-        # await message.answer(text)
         keyboard = create_tasks_keyboard(notifications=notifications)
         await message.answer("Your notifications:", reply_markup=keyboard)
     else:
         await message.answer("You have notifications.")
+
+
+@router.callback_query(F.data.startswith("delete_"))
+async def callback_delete_notification(callback: CallbackQuery) -> None:
+    data = callback.data
+    notification_id = data.split("_")[1]
+    notification = await notification_service.get_notification_by_id(chat_id=callback.message.chat.id, notification_id=int(notification_id))
+    if notification is None:
+        await callback.answer("Notification not found.")
+        return
+    await notification_service.delete_notification(chat_id=callback.message.chat.id, notification_id=int(notification_id))
+    await callback.answer("Notification deleted.", show_alert=True)
+
+
 
 
 

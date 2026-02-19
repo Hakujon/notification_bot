@@ -16,6 +16,7 @@ class BotConfig(BaseModel):
     parse_mode: ParseMode = Field(
         ..., description="Default parse mode for messages (e.g., HTML, Markdown)"
     )
+    admin_ids: list[int] = Field(..., description="List of Telegram user IDs with admin access")
 
 
 class RedisConfig(BaseModel):
@@ -55,6 +56,7 @@ def get_config() -> AppConfig:
     bot = BotConfig(
         token=_settings.bot.token,
         parse_mode=_settings.bot.parse_mode,
+        admin_ids=_settings.bot.admin_ids
     )
 
     redis = RedisConfig(
