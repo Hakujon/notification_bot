@@ -6,7 +6,7 @@ from src.schemas import BaseNotificationSchema
 from src.enums import NotificationType
 from datetime import datetime, timedelta, timezone
 from dateutil.relativedelta import relativedelta
-from src.utils.utils import  NotificationService
+from src.services.notification.NotificationDTO import  NotificationService
 
 
 def build_notification(notification: BaseNotificationSchema) -> BaseNotificationSchema:

@@ -4,13 +4,12 @@ from nats.js.kv import KeyValue
 from nats.js.errors import KeyNotFoundError, NoKeysError
 from taskiq_nats import NATSKeyValueScheduleSource
 
-async def put_notification_to_kv(notification: BaseNotificationSchema, notification_id: int) -> None:
-    nats_kv: KeyValue = broker.state.nats_kv
-    await nats_kv.put(
-        key=f"task.{notification.chat_id}.{notification_id}",
-        value=notification.model_dump_json().encode()
-  )
-
+# async def put_notification_to_kv(notification: BaseNotificationSchema, notification_id: int) -> None:
+#     nats_kv: KeyValue = broker.state.nats_kv
+#     await nats_kv.put(
+#         key=f"task.{notification.chat_id}.{notification_id}",
+#         value=notification.model_dump_json().encode()
+#   )
 
 
 class NotificationService:

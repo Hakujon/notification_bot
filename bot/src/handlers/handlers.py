@@ -10,10 +10,11 @@ from src.schemas import BaseNotificationSchema
 from src.enums import NotificationType
 from src.services.notification.tasks import create_notification
 from src.services.notification.scheduler import notification_scheduler
-from src.utils.utils import NotificationService
+from src.services.notification.NotificationDTO import NotificationService
 from src.keyboards.inline_keyboards import create_tasks_keyboard
 from src.config.config import get_config
 from src.filters.notification_filter import NotificationParserFilter
+from src.utils.id_generator import IDGenerator
 
 config = get_config()
 ADMIN_IDS = config.bot.admin_ids
@@ -22,13 +23,13 @@ router = Router()
 router.message.filter(F.from_user.id.in_(ADMIN_IDS))
 
 
-class IDGenerator:
-    _id = 0
+# class IDGenerator:
+#     _id = 0
 
-    @classmethod
-    def get_id(cls) -> int:
-        cls._id += 1
-        return cls._id
+#     @classmethod
+#     def get_id(cls) -> int:
+#         cls._id += 1
+#         return cls._id
 
 
 notification_service = NotificationService()
