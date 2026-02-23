@@ -12,9 +12,9 @@
         ADMIN_IDS = 1389336406
 
     [development.redis]
-        HOST = 'localhost'
+        HOST = 'redis'
         PORT = 6379
         DATABASE = 1
 
     [development.nats]
-        SERVERS = 'nats://localhost:4222'
+        SERVERS = 'nats:4222'

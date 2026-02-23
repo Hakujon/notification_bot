@@ -23,15 +23,6 @@ router = Router()
 router.message.filter(F.from_user.id.in_(ADMIN_IDS))
 
 
-# class IDGenerator:
-#     _id = 0
-
-#     @classmethod
-#     def get_id(cls) -> int:
-#         cls._id += 1
-#         return cls._id
-
-
 notification_service = NotificationService()
 
 
@@ -73,39 +64,6 @@ async def handle_task_command(
     kind: NotificationType,
     next_send: Any,
     text: str) -> None:
-    # if message.text is None:
-    #     await message.answer(
-    #         """
-    #         Usage: /task <kind> <send> <message>
-    #         Example: /task daily 86400 Don't forget to check your tasks!
-    #         Example: /task weekly [1,7] reminder to review
-    #         """
-    #     )
-    # else:
-    #     message_parts = message.text.split()
-    #     match (message_parts[1]):
-    #         case "daily":
-    #             kind = NotificationType.DAILY
-    #             next_send = get_next_daily()
-    #             text = " ".join(message_parts[2:])
-
-    #         case "weekly":
-    #             kind = NotificationType.WEEKLY
-    #             weekday = int(message_parts[2])
-    #             next_send = get_next_weekday(weekday)
-    #             text = " ".join(message_parts[3:])
-    #         case "monthly":
-    #             kind = NotificationType.MONTHLY
-    #             day = int(message_parts[2])
-    #             next_send = get_next_monthly(day)
-    #             text = " ".join(message_parts[3:])
-    #         case "once":
-    #             kind = NotificationType.ONCE
-    #             text = " ".join(message_parts[2:])
-    #             next_send=get_next_daily()
-    #         case _:
-    #             await message.answer("Invalid kind. Use daily, weekly, monthly, or once.")
-    #             return
 
         notification = BaseNotificationSchema(
             id=IDGenerator.get_id(),

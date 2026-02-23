@@ -1,7 +1,7 @@
 services:
 
   nats:
-    image: nats:latest
+    image: nats:2.12.2
     entrypoint: /nats-server
     command: "-c /config/server.conf"
     ports:
@@ -10,6 +10,7 @@ services:
     volumes:
       - ./nats/data:/data
       - ./nats/config/server.conf:/config/server.conf
+    restart: on-failure
 
   redis:
     image: redis:latest
@@ -19,12 +20,31 @@ services:
     ports:
       - "6379:6379"
 
-  nats-nui:
-    image: ghcr.io/nats-nui/nui:latest
-    container_name: nats-nui
-    ports:
-      - "31311:31311"
-    volumes:
-      - ./nui/db:/db
+  notification_bot:
+    build: .
+    command: python -m src.main
     depends_on:
       - nats
+      - redis
+    env_file:
+      - .env
+    restart:
+      on-failure
+
+  taskiq-worker:
+    build: .
+    command: taskiq worker src.services.notification.broker:nats_broker --fs-discover
+    depends_on:
+      - nats
+      - redis
+    restart:
+      on-failure
+
+  taskiq-scheduler:
+    build: .
+    command: taskiq scheduler src.services.notification.scheduler:notification_scheduler
+    depends_on:
+      - nats
+      - redis
+    restart:
+      on-failure

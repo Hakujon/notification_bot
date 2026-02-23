@@ -40,6 +40,7 @@ class NotificationService:
         notifications = []
         try:
             keys = await self.nats_kv.keys(f"task.{chat_id}.*")
+            print(f"keys for chat_id {chat_id}: {keys}")
             for key in keys:
                 entry = await self.nats_kv.get(key)
                 notification_data = entry.value.decode()

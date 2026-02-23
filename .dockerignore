@@ -1,0 +1,26 @@
+# Ignore Git metadata
+.git
+
+# Virtual environments
+venv/
+venv*/
+.venv/
+
+# Python cache and bytecode
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Common secrets and credential files
+*.key
+*.pem
+*.crt
+id_rsa
+id_rsa.pub
+credentials.json
+
+# Editor/temp files
+.DS_Store
+.pytest_cache/
+.mypy_cache/
